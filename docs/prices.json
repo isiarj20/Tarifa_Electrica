@@ -1,9 +1,7 @@
 {
-  "generated_at": "2026-12-15T15:39:51.249027+01:00",
-  "last_attempt_at": "2026-12-15T15:39:51.249027+01:00",
-  "errors": {
-    "2026-12-16": "REE no responde tras 3 intentos (HTTP Error 502: Bad Gateway)"
-  },
+  "generated_at": "2026-12-15T20:35:34.025484+01:00",
+  "last_attempt_at": "2026-12-15T20:35:34.025484+01:00",
+  "errors": {},
   "today": {
     "date": "2026-12-15",
     "prices": [
@@ -107,6 +105,103 @@
   },
   "tomorrow": {
     "date": "2026-12-16",
-    "prices": null
+    "prices": [
+      {
+        "hour": 0,
+        "price": 0.2031
+      },
+      {
+        "hour": 1,
+        "price": 0.1871
+      },
+      {
+        "hour": 2,
+        "price": 0.1733
+      },
+      {
+        "hour": 3,
+        "price": 0.1674
+      },
+      {
+        "hour": 4,
+        "price": 0.1641
+      },
+      {
+        "hour": 5,
+        "price": 0.1676
+      },
+      {
+        "hour": 6,
+        "price": 0.1936
+      },
+      {
+        "hour": 7,
+        "price": 0.2375
+      },
+      {
+        "hour": 8,
+        "price": 0.2702
+      },
+      {
+        "hour": 9,
+        "price": 0.2433
+      },
+      {
+        "hour": 10,
+        "price": 0.2847
+      },
+      {
+        "hour": 11,
+        "price": 0.256
+      },
+      {
+        "hour": 12,
+        "price": 0.2488
+      },
+      {
+        "hour": 13,
+        "price": 0.2586
+      },
+      {
+        "hour": 14,
+        "price": 0.1941
+      },
+      {
+        "hour": 15,
+        "price": 0.211
+      },
+      {
+        "hour": 16,
+        "price": 0.2409
+      },
+      {
+        "hour": 17,
+        "price": 0.2686
+      },
+      {
+        "hour": 18,
+        "price": 0.3387
+      },
+      {
+        "hour": 19,
+        "price": 0.3394
+      },
+      {
+        "hour": 20,
+        "price": 0.342
+      },
+      {
+        "hour": 21,
+        "price": 0.3378
+      },
+      {
+        "hour": 22,
+        "price": 0.2578
+      },
+      {
+        "hour": 23,
+        "price": 0.2233
+      }
+    ]
   }
 }
