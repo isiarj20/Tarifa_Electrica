@@ -1,6 +1,6 @@
 {
-  "generated_at": "2026-12-16T09:55:33.135656+01:00",
-  "last_attempt_at": "2026-12-16T09:55:33.135656+01:00",
+  "generated_at": "2026-12-16T18:50:19.213537+01:00",
+  "last_attempt_at": "2026-12-16T18:50:19.213537+01:00",
   "errors": {
     "2026-12-17": "REE no responde tras 3 intentos (HTTP Error 502: Bad Gateway)"
   },
