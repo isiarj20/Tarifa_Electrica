@@ -1,109 +1,10 @@
 {
-  "generated_at": "2026-12-18T23:47:11.077595+01:00",
-  "last_attempt_at": "2026-12-18T23:47:11.077595+01:00",
-  "errors": {},
-  "today": {
-    "date": "2026-12-18",
-    "prices": [
-      {
-        "hour": 0,
-        "price": 0.1701
-      },
-      {
-        "hour": 1,
-        "price": 0.1603
-      },
-      {
-        "hour": 2,
-        "price": 0.1492
-      },
-      {
-        "hour": 3,
-        "price": 0.1408
-      },
-      {
-        "hour": 4,
-        "price": 0.1384
-      },
-      {
-        "hour": 5,
-        "price": 0.1473
-      },
-      {
-        "hour": 6,
-        "price": 0.1732
-      },
-      {
-        "hour": 7,
-        "price": 0.2113
-      },
-      {
-        "hour": 8,
-        "price": 0.2473
-      },
-      {
-        "hour": 9,
-        "price": 0.2397
-      },
-      {
-        "hour": 10,
-        "price": 0.2916
-      },
-      {
-        "hour": 11,
-        "price": 0.2822
-      },
-      {
-        "hour": 12,
-        "price": 0.2778
-      },
-      {
-        "hour": 13,
-        "price": 0.2754
-      },
-      {
-        "hour": 14,
-        "price": 0.2147
-      },
-      {
-        "hour": 15,
-        "price": 0.2279
-      },
-      {
-        "hour": 16,
-        "price": 0.2384
-      },
-      {
-        "hour": 17,
-        "price": 0.2392
-      },
-      {
-        "hour": 18,
-        "price": 0.3108
-      },
-      {
-        "hour": 19,
-        "price": 0.3114
-      },
-      {
-        "hour": 20,
-        "price": 0.3129
-      },
-      {
-        "hour": 21,
-        "price": 0.3117
-      },
-      {
-        "hour": 22,
-        "price": 0.2261
-      },
-      {
-        "hour": 23,
-        "price": 0.19
-      }
-    ]
+  "generated_at": "2026-12-19T13:59:37.025258+01:00",
+  "last_attempt_at": "2026-12-19T13:59:37.025258+01:00",
+  "errors": {
+    "2026-12-20": "REE no responde tras 3 intentos (HTTP Error 502: Bad Gateway)"
   },
-  "tomorrow": {
+  "today": {
     "date": "2026-12-19",
     "prices": [
       {
@@ -203,5 +104,9 @@
         "price": 0.1243
       }
     ]
+  },
+  "tomorrow": {
+    "date": "2026-12-20",
+    "prices": null
   }
 }
