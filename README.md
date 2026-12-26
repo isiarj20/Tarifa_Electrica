@@ -1,0 +1,62 @@
+# Tarifa eléctrica
+
+Web estática de GitHub Pages para consultar el precio horario PVPC 2.0TD (Península) y recomendar cuándo iniciar los electrodomésticos. Diseñada para consultar desde el móvil sin instalar servicios locales.
+
+## Funcionamiento
+
+- `fetch_prices.py` consulta la API pública de Red Eléctrica de España (REE), con reintentos, y publica hoy y mañana en `docs/prices.json`. Conserva los últimos datos válidos de la misma fecha si falla la descarga.
+- `docs/index.html` muestra el precio actual, gráficos, horas gratuitas/negativas y tres fichas con la mejor opción de inicio y una segunda alternativa cuando hay precios suficientes.
+- `notify_negative.py` envía avisos por Telegram cuando detecta horas a cero o negativas; conserva su estado en `docs/last_notified.json`.
+- El workflow `.github/workflows/update-prices.yml` descarga, avisa y publica el JSON. Tiene horarios UTC propios y admite `workflow_dispatch`.
+- Se utiliza también cron-job.org como disparador externo del workflow porque GitHub Actions puede retrasar o no ejecutar puntualmente algunas tareas programadas. Se mantiene la configuración existente: no hace falta ningún equipo local encendido. Los secretos de Telegram se gestionan en GitHub Actions, nunca en el repositorio.
+
+## Recomendaciones de inicio (desde el 26/12/2026)
+
+Se conservan las tres fichas y la estética de la aplicación. La hora grande indica **cuándo empezar**, no la hora de finalización. Si aparece un intervalo, cualquiera de sus minutos es adecuado según el modelo estimado; si aparece una sola hora, es un inicio recomendado aproximado. AHORA indica que iniciar el ciclo de inmediato es la mejor opción o que no merece la pena esperar.
+
+| Ficha | Duración | Modelo aproximado |
+| --- | --- | --- |
+| Lavaplatos ECO + media carga | 3 h 18 min | Dos fases de calentamiento y fases de circulación/secado de menor consumo. |
+| Lavadora + secadora delicados | 1 h 50 min típica | 30 min de lavado, 5 min de transferencia y 75 min de secadora; el secado se evalúa también a 60 y 90 min (duración máxima del modelo combinada: 2 h 5 min). |
+| Secadora normal independiente | Hasta 2 h 30 min | Se evalúan 120, 135 y 150 min, ya que el sensor puede acortar el ciclo. |
+
+### Cálculo y comodidad
+
+- Se usan los precios horarios publicados por REE, sin interpolar ni inventar precios nuevos. Cada minuto del ciclo se valora al precio de su hora, ponderado por el consumo estimado de cada fase.
+- La ventana abarca las próximas 12 horas: todo el ciclo y sus duraciones contempladas deben caber dentro de ella y disponer de precios.
+- El algoritmo evalúa inicios con resolución de un minuto; las horas recomendadas se eligen en múltiplos de 30 minutos, además de la opción AHORA. Se puede ajustar el temporizador al inicio aproximado, sin necesidad de acertar el minuto.
+- Si los costes de los inicios cercanos difieren como máximo en 0,01 € respecto al inicio elegido, se amplía la franja. Se comprueba cada minuto intermedio y que no falten precios. Las franjas no cruzan medianoche ni el cambio de offset horario.
+- Si esperar ahorra como máximo 0,05 € por ciclo respecto a empezar ahora, se prioriza AHORA. Son umbrales de comodidad editables en `RANGE_TOLERANCE_EUR` y `WAIT_SAVING_EUR` del HTML.
+- Como segunda opción se mantiene la preferencia por una alternativa anterior separada al menos dos horas de la franja principal (AHORA puede ser alternativa aunque esté más cerca); si no existe, se busca una posterior. Si AHORA se recomienda por comodidad, se muestra el inicio más barato posterior aunque esté más cerca.
+- Se muestran el precio medio ponderado (€/kWh), el coste estimado del ciclo y, cuando procede, el ahorro estimado al esperar. Si una franja tiene distintas estimaciones, se muestra su intervalo.
+- No se calculan ciclos que atraviesen horas sin precios. Se mantiene el aviso provisional cuando faltan los precios de mañana y la protección frente a datos de fechas antiguas.
+- Para las recomendaciones se reconstruyen los instantes reales del día a partir de las horas del JSON, incluidas las jornadas de 23 y 25 horas, y se distinguen las horas repetidas. El dispositivo debe estar configurado con la zona horaria peninsular (Europe/Madrid). Los gráficos y el esquema de precios/avisos existentes no se han rediseñado.
+
+### Perfiles de consumo y límites
+
+Los perfiles de potencia son **estimaciones**, no mediciones verificadas ni especificaciones exactas de los aparatos. Se configuran en `APPLIANCES` como fases `[minutos, kW]` y escenarios ponderados. Los pesos iniciales son hipótesis ajustables: lavado frío/30 °C 75/25 %, secado delicado 60/75/90 min 25/50/25 %, secado normal 120/135/150 min 20/30/50 %. Los perfiles se combinan en una energía esperada por minuto; no se garantiza la duración de un ciclo real. Se exige cobertura hasta el final del escenario más largo.
+
+Los euros mostrados son orientativos, calculados sobre PVPC y el consumo estimado; no incluyen impuestos, descuentos del bono social, pérdidas de almacenamiento, autoconsumo ni carga/descarga de batería. No representan el importe exacto de la factura. En el futuro se pueden sustituir los perfiles por mediciones o incorporar EcoFlow sin que la app actual dependa de esa integración. No se publican datos privados de consumo.
+
+## Recuperar la versión anterior
+
+Antes de actualizar las recomendaciones se guardó una rama de respaldo:
+[`backup-antes-optimizacion-2026-12-26`](https://github.com/isiarj20/Tarifa_Electrica/tree/backup-antes-optimizacion-2026-12-26),
+commit `a0a8e23ce568f8b9025489803c9646827659e6a9`.
+
+Para recuperar el comportamiento anterior sin perder precios nuevos ni el historial, restaurar **solo** `docs/index.html` desde esa rama y hacer un nuevo commit:
+
+```bash
+git switch main
+git pull --ff-only
+git restore --source backup-antes-optimizacion-2026-12-26 -- docs/index.html
+git add docs/index.html
+git commit -m "Restaura recomendaciones anteriores"
+git push
+```
+
+Si la rama no se ha descargado localmente, usar `git fetch origin backup-antes-optimizacion-2026-12-26` y `--source origin/backup-antes-optimizacion-2026-12-26`. No es necesario revertir las actualizaciones automáticas de precios ni modificar cron-job.org.
+
+## Verificación
+
+El cambio de interfaz y cálculo se comprobó con datos simulados: valle de precios, precios planos, ahorro pequeño, franjas de inicio, precios incompletos, medianoche, duraciones variables, días de cambio de hora y precios negativos; también se comprobó la generación de las tres fichas. No se ejecutó manualmente el workflow ni se enviaron notificaciones de prueba.
