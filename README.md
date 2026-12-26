@@ -12,7 +12,7 @@ Web estática de GitHub Pages para consultar el precio horario PVPC 2.0TD (Pení
 
 ## Recomendaciones de inicio (desde el 26/12/2026)
 
-Se conservan las tres fichas y la estética de la aplicación. La hora grande indica **cuándo empezar**, no la hora de finalización. Si aparece un intervalo, cualquiera de sus minutos es adecuado según el modelo estimado; si aparece una sola hora, es un inicio recomendado aproximado. AHORA indica que iniciar el ciclo de inmediato es la mejor opción o que no merece la pena esperar.
+Se conservan las tres fichas y la estética de la aplicación. La hora grande indica **cuándo empezar**, no la hora de finalización. Si aparece un intervalo, cualquiera de sus minutos es adecuado según el modelo estimado; si aparece una sola hora, es un inicio recomendado aproximado. AHORA indica que iniciar el ciclo de inmediato es la mejor opción (o está empatado con ella). La primera opción siempre muestra el inicio de menor coste estimado, sin decidir por el usuario si compensa esperar.
 
 | Ficha | Duración | Modelo aproximado |
 | --- | --- | --- |
@@ -26,9 +26,9 @@ Se conservan las tres fichas y la estética de la aplicación. La hora grande in
 - La ventana abarca las próximas 12 horas: todo el ciclo y sus duraciones contempladas deben caber dentro de ella y disponer de precios.
 - El algoritmo evalúa inicios con resolución de un minuto; las horas recomendadas se eligen en múltiplos de 30 minutos, además de la opción AHORA. Se puede ajustar el temporizador al inicio aproximado, sin necesidad de acertar el minuto.
 - Si los costes de los inicios cercanos difieren como máximo en 0,01 € respecto al inicio elegido, se amplía la franja. Se comprueba cada minuto intermedio y que no falten precios. Las franjas no cruzan medianoche ni el cambio de offset horario.
-- Si esperar ahorra como máximo 0,05 € por ciclo respecto a empezar ahora, se prioriza AHORA. Son umbrales de comodidad editables en `RANGE_TOLERANCE_EUR` y `WAIT_SAVING_EUR` del HTML.
-- Como segunda opción se mantiene la preferencia por una alternativa anterior separada al menos dos horas de la franja principal (AHORA puede ser alternativa aunque esté más cerca); si no existe, se busca una posterior. Si AHORA se recomienda por comodidad, se muestra el inicio más barato posterior aunque esté más cerca.
-- Se muestran el precio medio ponderado (€/kWh), el coste estimado del ciclo y, cuando procede, el ahorro estimado al esperar. Si una franja tiene distintas estimaciones, se muestra su intervalo.
+- Se recupera el criterio original del **recuadro amarillo**: se marca cuando esperar hasta el inicio más barato supone un ahorro porcentual redondeado superior al 5 % respecto a empezar ahora. El recuadro gris indica un ahorro menor o igual al 5 %, que AHORA ya es la mejor opción, o que no se puede calcular un porcentaje válido (por ejemplo, coste actual cero o negativo). El umbral visual `WAIT_HIGHLIGHT_PCT` no altera la elección del inicio. Se elimina el antiguo umbral de 0,05 € que priorizaba AHORA.
+- Como segunda opción se mantiene la preferencia por una alternativa anterior separada al menos dos horas de la franja principal (AHORA puede ser alternativa aunque esté más cerca); si no existe, se busca una posterior.
+- Se muestran el precio medio ponderado (€/kWh), el coste estimado del ciclo y, cuando procede, el ahorro estimado al esperar. Si una franja tiene distintas estimaciones, se muestra su intervalo, el inicio más barato dentro de ella y el ahorro máximo respecto a AHORA. La tolerancia de franja sigue siendo `RANGE_TOLERANCE_EUR` (0,01 €).
 - No se calculan ciclos que atraviesen horas sin precios. Se mantiene el aviso provisional cuando faltan los precios de mañana y la protección frente a datos de fechas antiguas.
 - Para las recomendaciones se reconstruyen los instantes reales del día a partir de las horas del JSON, incluidas las jornadas de 23 y 25 horas, y se distinguen las horas repetidas. El dispositivo debe estar configurado con la zona horaria peninsular (Europe/Madrid). Los gráficos y el esquema de precios/avisos existentes no se han rediseñado.
 
@@ -59,4 +59,4 @@ Si la rama no se ha descargado localmente, usar `git fetch origin backup-antes-o
 
 ## Verificación
 
-El cambio de interfaz y cálculo se comprobó con datos simulados: valle de precios, precios planos, ahorro pequeño, franjas de inicio, precios incompletos, medianoche, duraciones variables, días de cambio de hora y precios negativos; también se comprobó la generación de las tres fichas. No se ejecutó manualmente el workflow ni se enviaron notificaciones de prueba.
+El cambio de interfaz y cálculo se comprobó con datos simulados: valle de precios, precios planos, ahorro pequeño, franjas de inicio, precios incompletos, medianoche, duraciones variables, días de cambio de hora y precios negativos; también se comprobó la generación de las tres fichas. La revisión del criterio de prioridad y del recuadro se verificó también con los precios reales guardados del 26/12/2026 a las 17:18, además de casos de ahorro bajo, alto, empate y coste no positivo. No se ejecutó manualmente el workflow ni se enviaron notificaciones de prueba.

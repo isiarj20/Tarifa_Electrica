@@ -231,7 +231,7 @@ function buildPriceMap(data, now){
 
 const START_STEP_MIN = 30;
 const RANGE_TOLERANCE_EUR = .01;
-const WAIT_SAVING_EUR = .05;
+const WAIT_HIGHLIGHT_PCT = 5; // ahorro porcentual para marcar la ficha, no para elegir el inicio
 const EPS = 1e-9;
 
 function evaluateStart(prices, profile, start, cutoff){
@@ -274,7 +274,8 @@ function recommendation(prices, app, now){
   const cheapest = list => list.reduce((best,x) => !best || x.cost<best.cost-EPS ? x:best,null);
   const best=cheapest(candidates);
   if(!best) return null;
-  const main=nowOption && nowOption.cost-best.cost<=WAIT_SAVING_EUR+EPS ? nowOption:best;
+  // La primera opción es siempre la de menor coste estimado.
+  const main=best;
 
   // Extender la franja únicamente si TODOS los minutos intermedios tienen
   // precios completos y cuestan como máximo 1 céntimo más que la mejor opción.
@@ -300,16 +301,11 @@ function recommendation(prices, app, now){
 
   const primary=makeRange(main,()=>true);
   // Plan B: como antes, preferir una alternativa anterior separada al menos
-  // 2h; AHORA es siempre una alternativa válida. Si recomendamos AHORA por
-  // comodidad, la alternativa muestra el inicio más barato si es distinto.
+  // 2h; AHORA es siempre una alternativa válida.
   let alternate=null, allowed=()=>true;
   if(main.start===first){
-    if(best.start!==first){
-      alternate=best; allowed=m=>m>first;
-    }else{
-      allowed=m=>m>=first+SECOND_MIN_GAP_H*60;
-      alternate=cheapest(slots.filter(x=>allowed(x.start)));
-    }
+    allowed=m=>m>=first+SECOND_MIN_GAP_H*60;
+    alternate=cheapest(slots.filter(x=>allowed(x.start)));
   }else{
     allowed=m=>m===first || m<=primary.from-SECOND_MIN_GAP_H*60;
     alternate=cheapest(candidates.filter(x=>allowed(x.start)));
@@ -722,18 +718,21 @@ async function load(){
       cardsEl.appendChild(card);
       continue;
     }
-    const {primary,alternate,nowOption,best,first,profile}=plan;
+    const {primary,alternate,nowOption,first,profile}=plan;
     const startsNow=primary.start===first;
-    const saving=nowOption ? nowOption.cost-primary.maxCost : null;
-    const bestSaving=nowOption ? Math.max(0,nowOption.cost-best.cost) : null;
-    const worthWaiting=!startsNow && saving!==null && saving>0;
-    const pct=worthWaiting && nowOption.cost>0 ? Math.round(100*saving/nowOption.cost) : null;
+    const saving=nowOption ? Math.max(0,nowOption.cost-primary.cost) : null;
+    // Recupera el criterio original: el marco amarillo indica un ahorro >5%
+    // en el inicio más barato. Con coste actual <=0 el porcentaje no es útil.
+    const pct=saving!==null && nowOption.cost>0 ? Math.round(100*saving/nowOption.cost) : null;
+    const worthWaiting=!startsNow && pct!==null && pct>WAIT_HIGHLIGHT_PCT;
     let hint;
     if(startsNow){
-      hint=bestSaving>EPS ? 'Esperar solo ahorraría unos '+euros(bestSaving)+' por ciclo. Ponlo ya.' :
-        'Ya es una de las mejores opciones. Ponlo ya.';
-    }else if(worthWaiting){
-      hint='Ahorro estimado: '+euros(saving)+' o más por ciclo'+(pct!==null?' (~'+pct+'%)':'')+' frente a ponerlo ya.';
+      hint='Ya es una de las mejores opciones. Ponlo ya.';
+    }else if(saving!==null){
+      const amount=saving<.01 ? 'menos de 0,01 €' : euros(saving);
+      const isRange=primary.from!==primary.to;
+      hint='Ahorro estimado: '+(isRange && saving>=.01?'hasta ':'')+amount+' por ciclo'+
+        (pct!==null?' (~'+pct+'%)':'')+' frente a ponerlo ya.';
     }else{
       hint='No hay precio completo para calcular cuánto costaría ponerlo ahora.';
     }
@@ -744,7 +743,7 @@ async function load(){
     card.innerHTML='<div class="label">'+app.name+' · '+app.duration+'</div>'+
       '<div class="window">'+rangeLabel(primary,first,true)+'</div>'+
       '<div class="meta">media '+avgText(primary,profile)+' €/kWh · coste estimado '+costText(primary)+'</div>'+
-      (!startsNow && primary.from!==primary.to ? '<div class="hint">Puedes iniciarlo entre esas horas.</div>' : '')+
+      (!startsNow && primary.from!==primary.to ? '<div class="hint">Puedes iniciarlo entre esas horas · mejor inicio: '+formatStart(primary.start)+'</div>' : '')+
       '<div class="hint"'+(worthWaiting?'':' style="color:var(--text-dim);"')+'>'+hint+'</div>'+
       (provisional?'<div class="hint" style="color:var(--text-dim);">Provisional: aún no hay precios de mañana.</div>':'')+
       alternateHtml;
