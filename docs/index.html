@@ -230,7 +230,6 @@ function buildPriceMap(data, now){
 }
 
 const START_STEP_MIN = 30;
-const RANGE_TOLERANCE_EUR = .01;
 const WAIT_HIGHLIGHT_PCT = 5; // ahorro porcentual para marcar la ficha, no para elegir el inicio
 const EPS = 1e-9;
 
@@ -274,67 +273,34 @@ function recommendation(prices, app, now){
   const cheapest = list => list.reduce((best,x) => !best || x.cost<best.cost-EPS ? x:best,null);
   const best=cheapest(candidates);
   if(!best) return null;
-  // La primera opción es siempre la de menor coste estimado.
-  const main=best;
-
-  // Extender la franja únicamente si TODOS los minutos intermedios tienen
-  // precios completos y cuestan como máximo 1 céntimo más que la mejor opción.
-  function makeRange(option, allowed){
-    if(option.start===first) return {...option, from:first,to:first, maxCost:option.cost, minCost:option.cost};
-    let from=option.start,to=option.start,maxCost=option.cost,minCost=option.cost;
-    const extend=(a,b) => {
-      if(!sameDay(option.start,b) || !sameOffset(option.start,b) || !allowed(b)) return false;
-      for(let m=Math.min(a,b);m<=Math.max(a,b);m++){
-        const v=evaluated.get(m);
-        if(!v || !allowed(m) || v.cost>option.cost+RANGE_TOLERANCE_EUR+EPS) return false;
-      }
-      for(let m=Math.min(a,b);m<=Math.max(a,b);m++){
-        const v=evaluated.get(m);
-        maxCost=Math.max(maxCost,v.cost); minCost=Math.min(minCost,v.cost);
-      }
-      return true;
-    };
-    while(from-START_STEP_MIN>first && extend(from,from-START_STEP_MIN)) from-=START_STEP_MIN;
-    while(extend(to,to+START_STEP_MIN)) to+=START_STEP_MIN;
-    return {...option,from,to,maxCost,minCost};
-  }
-
-  const primary=makeRange(main,()=>true);
-  // Plan B: como antes, preferir una alternativa anterior separada al menos
-  // 2h; AHORA es siempre una alternativa válida.
-  let alternate=null, allowed=()=>true;
-  if(main.start===first){
-    allowed=m=>m>=first+SECOND_MIN_GAP_H*60;
-    alternate=cheapest(slots.filter(x=>allowed(x.start)));
+  // Primera opción: un único inicio, el de menor coste estimado.
+  // Plan B: preferir un inicio anterior separado al menos 2h, o AHORA
+  // aunque esté más cerca; si no existe, buscar uno posterior.
+  let alternate=null;
+  if(best.start===first){
+    alternate=cheapest(slots.filter(x=>x.start>=first+SECOND_MIN_GAP_H*60));
   }else{
-    allowed=m=>m===first || m<=primary.from-SECOND_MIN_GAP_H*60;
-    alternate=cheapest(candidates.filter(x=>allowed(x.start)));
-    if(!alternate){
-      allowed=m=>m>=primary.to+SECOND_MIN_GAP_H*60;
-      alternate=cheapest(slots.filter(x=>allowed(x.start)));
-    }
+    alternate=cheapest(candidates.filter(x=>x.start===first || x.start<=best.start-SECOND_MIN_GAP_H*60));
+    if(!alternate) alternate=cheapest(slots.filter(x=>x.start>=best.start+SECOND_MIN_GAP_H*60));
   }
-  return {primary, alternate:alternate?makeRange(alternate,allowed):null, nowOption, best, first, profile};
+  return {primary:best, alternate, nowOption, best, first, profile};
 }
 
-function rangeLabel(range, first, tomorrowTag){
-  if(range.start===first) return 'AHORA';
-  const label=formatStart(range.from)+(range.from===range.to?'':' – '+formatStart(range.to));
-  if(sameDay(range.from,first)) return label;
+function startLabel(option, first, tomorrowTag){
+  if(option.start===first) return 'AHORA';
+  const label=formatStart(option.start);
+  if(sameDay(option.start,first)) return label;
   return tomorrowTag ? '<span class="day-tag">MAÑANA</span>'+label : label+' de mañana';
 }
 
 function euros(value){
   return Math.abs(value).toFixed(2).replace('.',',')+' €';
 }
-function costText(range){
-  const format=v=>(v<0?'−':'')+euros(v);
-  return Math.round(range.minCost*100)===Math.round(range.maxCost*100)
-    ? format(range.cost) : format(range.minCost)+' – '+format(range.maxCost);
+function costText(option){
+  return (option.cost<0?'−':'')+euros(option.cost);
 }
-function avgText(range,profile){
-  const low=range.minCost/profile.kwh,high=range.maxCost/profile.kwh;
-  return low.toFixed(3)===high.toFixed(3) ? low.toFixed(3) : low.toFixed(3)+' – '+high.toFixed(3);
+function avgText(option){
+  return option.avg.toFixed(3);
 }
 
 const TIER_COLORS = { good:'#4ade80', mid:'#facc15', bad:'#f87171' };
@@ -718,7 +684,7 @@ async function load(){
       cardsEl.appendChild(card);
       continue;
     }
-    const {primary,alternate,nowOption,first,profile}=plan;
+    const {primary,alternate,nowOption,first}=plan;
     const startsNow=primary.start===first;
     const saving=nowOption ? Math.max(0,nowOption.cost-primary.cost) : null;
     // Recupera el criterio original: el marco amarillo indica un ahorro >5%
@@ -730,20 +696,18 @@ async function load(){
       hint='Ya es una de las mejores opciones. Ponlo ya.';
     }else if(saving!==null){
       const amount=saving<.01 ? 'menos de 0,01 €' : euros(saving);
-      const isRange=primary.from!==primary.to;
-      hint='Ahorro estimado: '+(isRange && saving>=.01?'hasta ':'')+amount+' por ciclo'+
+      hint='Ahorro estimado: '+amount+' por ciclo'+
         (pct!==null?' (~'+pct+'%)':'')+' frente a ponerlo ya.';
     }else{
       hint='No hay precio completo para calcular cuánto costaría ponerlo ahora.';
     }
     const alternateHtml=alternate ? '<div class="second">2ª opción: <b>'+
-      rangeLabel(alternate,first,false)+'</b> · media '+avgText(alternate,profile)+
+      startLabel(alternate,first,false)+'</b> · media '+avgText(alternate)+
       ' €/kWh · coste estimado '+costText(alternate)+'</div>' : '';
     card.className='card'+(worthWaiting?' tomorrow-better':'');
     card.innerHTML='<div class="label">'+app.name+' · '+app.duration+'</div>'+
-      '<div class="window">'+rangeLabel(primary,first,true)+'</div>'+
-      '<div class="meta">media '+avgText(primary,profile)+' €/kWh · coste estimado '+costText(primary)+'</div>'+
-      (!startsNow && primary.from!==primary.to ? '<div class="hint">Puedes iniciarlo entre esas horas · mejor inicio: '+formatStart(primary.start)+'</div>' : '')+
+      '<div class="window">'+startLabel(primary,first,true)+'</div>'+
+      '<div class="meta">media '+avgText(primary)+' €/kWh · coste estimado '+costText(primary)+'</div>'+
       '<div class="hint"'+(worthWaiting?'':' style="color:var(--text-dim);"')+'>'+hint+'</div>'+
       (provisional?'<div class="hint" style="color:var(--text-dim);">Provisional: aún no hay precios de mañana.</div>':'')+
       alternateHtml;
