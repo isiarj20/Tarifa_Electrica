@@ -701,9 +701,17 @@ async function load(){
     }else{
       hint='No hay precio completo para calcular cuánto costaría ponerlo ahora.';
     }
+    // La segunda opción se compara con AHORA, no con la primera opción.
+    // No ocultar un incremento de coste; omitir porcentajes si la base no es positiva.
+    const altPct=alternate && nowOption && nowOption.cost>0
+      ? Math.round(100*(nowOption.cost-alternate.cost)/nowOption.cost) : null;
+    const altComparison=altPct===null ? '' :
+      ' · <span class="pct">'+(altPct>0 ? '~'+altPct+'% más barato que ponerlo ya' :
+        altPct<0 ? '~'+Math.abs(altPct)+'% más caro que ponerlo ya' :
+        '~0% de diferencia respecto a ahora')+'</span>';
     const alternateHtml=alternate ? '<div class="second">2ª opción: <b>'+
       startLabel(alternate,first,false)+'</b> · media '+avgText(alternate)+
-      ' €/kWh · coste estimado '+costText(alternate)+'</div>' : '';
+      ' €/kWh · coste estimado '+costText(alternate)+altComparison+'</div>' : '';
     card.className='card'+(worthWaiting?' tomorrow-better':'');
     card.innerHTML='<div class="label">'+app.name+' · '+app.duration+'</div>'+
       '<div class="window">'+startLabel(primary,first,true)+'</div>'+
